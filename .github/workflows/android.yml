@@ -1,0 +1,49 @@
+
+name: Build Pool Live Tour Max APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Unzip project
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y unzip
+          mkdir -p source
+          ZIP_FILE=$(find . -maxdepth 1 -name '*.zip' | head -n 1)
+          test -n "$ZIP_FILE"
+          unzip -q "$ZIP_FILE" -d source
+
+      - name: Find Gradle wrapper
+        run: |
+          GRADLEW=$(find source -name gradlew -type f | head -n 1)
+          test -n "$GRADLEW"
+          echo "GRADLEW=$GRADLEW" >> $GITHUB_ENV
+          chmod +x "$GRADLEW"
+
+      - name: Build APK
+        run: |
+          cd "$(dirname "$GRADLEW")"
+          ./gradlew assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: PoolLiveTourMax-APK
+          path: source/**/build/outputs/apk/**/*.apk
